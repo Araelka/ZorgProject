@@ -21,9 +21,17 @@ const AuthPage = () => {
     }, 800);
   };
 
+  const getCsrfToken = () => {
+    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  };
+
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
+
+    const csrfToken = getCsrfToken();
 
     const isLogin = mode === 'login';
     const url = isLogin ? 'api/auth/login' : 'api/auth/register';
@@ -39,6 +47,7 @@ const AuthPage = () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
+          'X-XSRF-TOKEN': csrfToken,
         },
         credentials: 'include',
         body: JSON.stringify(payload),

@@ -26,14 +26,36 @@ const AppPage = () => {
 
   
   useEffect(() => {
-    try {
-      loadUser();
-      const h = JSON.parse(localStorage.getItem("zorg_history") || "[]");
-      setHistory(h);
-    } catch (err) {
-      console.error("Error loading user/history:", err);
-    }
-  }, []);
+    const fetchUser = async () => {
+      try {
+        const csrfToken = getCsrfToken();
+        const response = await fetch('/api/auth/user', {
+          method: 'GET',
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-XSRF-TOKEN': csrfToken,
+          },
+        });
+
+        if (response.ok) {
+          const userData = await response.json();
+          setUserEmail(userData.name || userData.email); 
+          localStorage.setItem('zorg_user_email', userData.email);
+        } else {
+          setUserEmail("гость");
+        }
+        const h = JSON.parse(localStorage.getItem("zorg_history") || "[]");
+        setHistory(h);
+      } catch (err) {
+        console.error("Ошибка загрузки пользователя:", err);
+        setUserEmail("гость");
+      }
+    };
+
+    fetchUser();
+  }, [navigate]);
 
   
   const loadUser = () => {
@@ -120,10 +142,36 @@ const AppPage = () => {
     setHistory(hist.slice(0, 50));
   };
 
-  const handleLogout = () => {
+  const getCsrfToken = () => {
+    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  };
+
+
+  const handleLogout = async () => {
     localStorage.removeItem("zorg_user_email");
     localStorage.removeItem("zorg_subscription");
-    navigate("/auth");
+
+    try {
+      const csrfToken = getCsrfToken();
+      const response = await fetch('api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-XSRF-TOKEN': csrfToken,
+        },
+      });
+
+      if (!response.ok) {
+        console.warn('Не удалось выйти из аккаунта на сервере');
+      }
+    } catch (err) {
+      console.error('Ошибка при выходе:', err);
+    }
+
+    navigate('/auth');
   };
 
   const handleChoosePlan = (plan) => {
